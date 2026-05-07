@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ShopFlow – Checkout</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0e0e0f; --surface: #18181b; --surface2: #222226;
+            --border: #2e2e34; --accent: #f97316; --text: #f4f4f5;
+            --muted: #71717a; --danger: #ef4444; --radius: 12px;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(14,14,15,0.85); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; display: flex; align-items: center;
+            justify-content: space-between; height: 64px;
+        }
+        .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--accent); text-decoration: none; }
+        .nav-links { display: flex; gap: 0.25rem; }
+        .nav-links a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.85rem; border-radius: 8px; font-size: 0.9rem; transition: all 0.18s; }
+        .nav-links a:hover { color: var(--text); background: var(--surface2); }
+        .cart-btn { background: var(--accent); color: #fff; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600; font-size: 0.88rem; text-decoration: none; }
+
+        .page-wrap {
+            max-width: 1000px; margin: 0 auto;
+            padding: 3rem 2rem 5rem;
+            display: grid; grid-template-columns: 1fr 380px; gap: 2rem;
+        }
+        @media (max-width: 768px) { .page-wrap { grid-template-columns: 1fr; } }
+
+        .section-title {
+            font-family: 'Syne', sans-serif; font-size: 1.6rem;
+            font-weight: 800; margin-bottom: 1.5rem;
+        }
+        .section-title span { color: var(--accent); }
+
+        /* ALERT */
+        .alert { padding: 0.85rem 1.25rem; border-radius: var(--radius); font-size: 0.9rem; font-weight: 500; margin-bottom: 1.25rem; }
+        .alert-error { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #f87171; }
+
+        /* FORM CARD */
+        .form-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 2rem;
+        }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label {
+            display: block; font-size: 0.82rem; font-weight: 600;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+        .form-group input {
+            width: 100%; background: var(--surface2);
+            border: 1px solid var(--border); color: var(--text);
+            border-radius: 10px; padding: 0.75rem 1rem;
+            font-size: 1rem; font-family: 'DM Sans', sans-serif;
+            transition: border-color 0.18s;
+        }
+        .form-group input:focus {
+            outline: none; border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
+        }
+        .form-group input::placeholder { color: var(--muted); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+        .btn-submit {
+            width: 100%; background: var(--accent); color: #fff;
+            border: none; border-radius: 10px; padding: 0.85rem;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+            font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+            margin-top: 0.5rem; transition: opacity 0.18s;
+        }
+        .btn-submit:hover { opacity: 0.85; }
+
+        /* ORDER SUMMARY */
+        .summary-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 2rem; height: fit-content;
+            position: sticky; top: 80px;
+        }
+        .summary-card h3 {
+            font-family: 'Syne', sans-serif; font-size: 1.1rem;
+            font-weight: 700; margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);
+        }
+        .summary-item {
+            display: flex; justify-content: space-between;
+            padding: 0.6rem 0; font-size: 0.9rem;
+            border-bottom: 1px solid rgba(46,46,52,0.5);
+        }
+        .summary-item:last-of-type { border-bottom: none; margin-bottom: 1rem; }
+        .summary-item .name { color: var(--muted); }
+        .summary-item .sub  { font-weight: 500; }
+        .summary-total {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-top: 1rem; border-top: 1px solid var(--border);
+        }
+        .summary-total .label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+        .summary-total .amount {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.75rem; font-weight: 800; color: var(--accent);
+        }
+
+        /* STEPS */
+        .steps {
+            display: flex; gap: 0; margin-bottom: 2.5rem;
+        }
+        .step {
+            display: flex; align-items: center; gap: 0.5rem;
+            font-size: 0.82rem; font-weight: 600; color: var(--muted);
+        }
+        .step.active { color: var(--accent); }
+        .step-num {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--surface2); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem;
+        }
+        .step.active .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .step-sep { margin: 0 0.5rem; color: var(--border); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a class="nav-brand" href="/">ShopFlow</a>
+    <div class="nav-links">
+        <a href="/products">Products</a>
+        <a href="/orders">Orders</a>
+        <a href="/payments">Payments</a>
+    </div>
+    <a class="cart-btn" href="/cart">🛒 Cart</a>
+</nav>
+
+<div style="max-width:1000px;margin:2rem auto 0;padding:0 2rem;">
+    <div class="steps">
+        <div class="step"><span class="step-num">✓</span> Cart</div>
+        <span class="step-sep">→</span>
+        <div class="step active"><span class="step-num">2</span> Details</div>
+        <span class="step-sep">→</span>
+        <div class="step"><span class="step-num">3</span> Payment</div>
+        <span class="step-sep">→</span>
+        <div class="step"><span class="step-num">4</span> Done</div>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+    <!-- LEFT: FORM -->
+    <div>
+        <div class="section-title">Delivery <span>Details</span></div>
+
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="form-card">
+            <form th:action="@{/checkout/place-order}" method="post">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name</label>
+                        <input type="text" id="firstName" name="firstName"
+                               placeholder="John" required/>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name</label>
+                        <input type="text" id="lastName" name="lastName"
+                               placeholder="Doe" required/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone"
+                           placeholder="e.g. 9876543210" required/>
+                </div>
+                <button class="btn-submit" type="submit">Place Order →</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- RIGHT: ORDER SUMMARY -->
+    <div>
+        <div class="summary-card">
+            <h3>Order Summary</h3>
+            <div th:each="item : ${cart}" class="summary-item">
+                <span class="name">
+                    <span th:text="${item.productName}"></span>
+                    <span style="color:#52525b;" th:text="' × ' + ${item.quantity}"></span>
+                </span>
+                <span class="sub">₹<span th:text="${#numbers.formatDecimal(item.subtotal,1,2)}"></span></span>
+            </div>
+            <div class="summary-total">
+                <span class="label">Total</span>
+                <span class="amount">₹<span th:text="${#numbers.formatDecimal(total,1,2)}"></span></span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ShopFlow – Payments</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0e0e0f; --surface: #18181b; --surface2: #222226;
+            --border: #2e2e34; --accent: #f97316; --text: #f4f4f5;
+            --muted: #71717a; --success: #22c55e;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(14,14,15,0.85); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; display: flex; align-items: center;
+            justify-content: space-between; height: 64px;
+        }
+        .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--accent); text-decoration: none; }
+        .nav-links { display: flex; gap: 0.25rem; }
+        .nav-links a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.85rem; border-radius: 8px; font-size: 0.9rem; transition: all 0.18s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--text); background: var(--surface2); }
+        .cart-btn { background: var(--accent); color: #fff; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600; font-size: 0.88rem; text-decoration: none; }
+
+        .page-wrap { max-width: 1100px; margin: 0 auto; padding: 3rem 2rem 5rem; }
+
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+        .page-title span { color: var(--success); }
+        .count-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 99px; padding: 0.3rem 0.9rem; font-size: 0.82rem; color: var(--muted); }
+
+        /* STATS BAR */
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; }
+        .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.4rem; }
+        .stat-value { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; }
+        .stat-value.green { color: var(--success); }
+        .stat-value.orange { color: var(--accent); }
+
+        /* EMPTY */
+        .empty-state { text-align: center; padding: 5rem 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+        .empty-state .icon { font-size: 3.5rem; margin-bottom: 1rem; }
+        .empty-state h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; margin-bottom: 0.5rem; }
+        .empty-state p { color: var(--muted); margin-bottom: 2rem; }
+        .btn-primary { background: var(--accent); color: #fff; border-radius: 10px; padding: 0.65rem 1.4rem; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block; }
+
+        /* TABLE */
+        .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { background: var(--surface2); padding: 1rem 1.25rem; text-align: left; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); border-bottom: 1px solid var(--border); }
+        tbody td { padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.92rem; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: rgba(255,255,255,0.018); }
+
+        .pay-id { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--success); }
+        .order-ref { color: var(--accent); font-weight: 600; }
+        .customer-name { font-weight: 500; }
+        .customer-phone { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+        .amount-cell { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--success); }
+        .date-cell { color: var(--muted); font-size: 0.88rem; }
+        .status-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a class="nav-brand" href="/">ShopFlow</a>
+    <div class="nav-links">
+        <a href="/products">Products</a>
+        <a href="/orders">Orders</a>
+        <a href="/payments" class="active">Payments</a>
+    </div>
+    <a class="cart-btn" href="/cart">🛒 Cart</a>
+</nav>
+
+<div class="page-wrap">
+    <div class="page-header">
+        <div class="page-title">Payment <span>History</span></div>
+        <span class="count-badge"
+              th:text="${#lists.size(payments)} + ' payment(s)'"></span>
+    </div>
+
+    <!-- STATS -->
+    <div th:if="${!#lists.isEmpty(payments)}" class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Total Payments</div>
+            <div class="stat-value orange" th:text="${#lists.size(payments)}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Revenue Collected</div>
+            <div class="stat-value green">
+                ₹<span th:text="${#numbers.formatDecimal(#aggregates.sum(payments.![amount]), 1, 2)}"></span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Status</div>
+            <div class="stat-value green">All Paid</div>
+        </div>
+    </div>
+
+    <!-- EMPTY -->
+    <div th:if="${#lists.isEmpty(payments)}" class="empty-state">
+        <div class="icon">💳</div>
+        <h2>No payments yet</h2>
+        <p>Completed payments will appear here.</p>
+        <a href="/products" class="btn-primary">Start Shopping</a>
+    </div>
+
+    <!-- TABLE -->
+    <div th:if="${!#lists.isEmpty(payments)}" class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Payment ID</th>
+                    <th>Order Ref</th>
+                    <th>Customer</th>
+                    <th>Amount Paid</th>
+                    <th>Payment Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="payment : ${payments}">
+                    <td class="pay-id">#<span th:text="${payment.paymentId}"></span></td>
+                    <td class="order-ref">#<span th:text="${payment.order.orderId}"></span></td>
+                    <td>
+                        <div class="customer-name"
+                             th:text="${payment.order.customer.firstName + ' ' + payment.order.customer.lastName}"></div>
+                        <div class="customer-phone" th:text="${payment.order.customer.phone}"></div>
+                    </td>
+                    <td class="amount-cell">₹<span th:text="${#numbers.formatDecimal(payment.amount,1,2)}"></span></td>
+                    <td class="date-cell" th:text="${payment.paymentDate}"></td>
+                    <td><span class="status-badge">✓ Completed</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ShopFlow – Order Placed!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0e0e0f; --surface: #18181b; --surface2: #222226;
+            --border: #2e2e34; --accent: #f97316; --text: #f4f4f5;
+            --muted: #71717a; --success: #22c55e;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+        nav {
+            background: rgba(14,14,15,0.85); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem; display: flex; align-items: center;
+            justify-content: space-between; height: 64px;
+        }
+        .nav-brand { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--accent); text-decoration: none; }
+        .nav-links a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.85rem; border-radius: 8px; font-size: 0.9rem; transition: all 0.18s; }
+        .nav-links a:hover { color: var(--text); background: var(--surface2); }
+
+        .center-wrap {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 2rem;
+        }
+
+        .success-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 3rem 2.5rem;
+            max-width: 480px; width: 100%;
+            text-align: center; position: relative; overflow: hidden;
+        }
+        .success-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--success), #4ade80);
+        }
+
+        /* ANIMATED CHECKMARK */
+        .checkmark-circle {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: rgba(34,197,94,0.12);
+            border: 2px solid rgba(34,197,94,0.3);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.75rem;
+            font-size: 2.25rem;
+            animation: pop 0.4s ease-out;
+        }
+        @keyframes pop {
+            0%   { transform: scale(0); opacity: 0; }
+            60%  { transform: scale(1.12); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .success-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;
+        }
+        .success-subtitle { color: var(--muted); margin-bottom: 2rem; line-height: 1.6; }
+
+        .payment-info {
+            background: var(--surface2); border-radius: 14px;
+            padding: 1.25rem 1.5rem; margin-bottom: 2rem; text-align: left;
+        }
+        .info-row {
+            display: flex; justify-content: space-between;
+            padding: 0.5rem 0; font-size: 0.9rem;
+        }
+        .info-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+        .info-label { color: var(--muted); }
+        .info-value { font-weight: 600; }
+        .info-amount { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--success); }
+
+        .actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+        .btn { padding: 0.65rem 1.4rem; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; border: none; font-family: 'DM Sans', sans-serif; transition: all 0.18s; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { opacity: 0.85; }
+        .btn-outline { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+        .btn-outline:hover { color: var(--text); border-color: var(--text); }
+
+        .confetti {
+            position: fixed; inset: 0; pointer-events: none;
+            overflow: hidden; z-index: 999;
+        }
+        .dot {
+            position: absolute; width: 10px; height: 10px; border-radius: 2px;
+            animation: fall 2.5s ease-in forwards;
+        }
+        @keyframes fall {
+            0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Confetti burst -->
+<div class="confetti" id="confetti"></div>
+
+<nav>
+    <a class="nav-brand" href="/">ShopFlow</a>
+    <div class="nav-links">
+        <a href="/products">Products</a>
+        <a href="/orders">Orders</a>
+        <a href="/payments">Payments</a>
+    </div>
+</nav>
+
+<div class="center-wrap">
+    <div class="success-card">
+        <div class="checkmark-circle">✓</div>
+
+        <div class="success-title">Payment Successful!</div>
+        <div class="success-subtitle">
+            Your order has been placed and payment confirmed.<br/>
+            Thank you for shopping with ShopFlow!
+        </div>
+
+        <div th:if="${payment}" class="payment-info">
+            <div class="info-row">
+                <span class="info-label">Order ID</span>
+                <span class="info-value">#<span th:text="${orderId}"></span></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Payment ID</span>
+                <span class="info-value">#<span th:text="${payment.paymentId}"></span></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Date</span>
+                <span class="info-value" th:text="${payment.paymentDate}"></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Amount Paid</span>
+                <span class="info-amount">₹<span th:text="${#numbers.formatDecimal(payment.amount,1,2)}"></span></span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a href="/products" class="btn btn-primary">Continue Shopping</a>
+            <a href="/orders" class="btn btn-outline">View Orders</a>
+            <a href="/payments" class="btn btn-outline">View Payments</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const colors = ['#f97316','#fb923c','#fbbf24','#34d399','#60a5fa','#f472b6'];
+    const container = document.getElementById('confetti');
+    for (let i = 0; i < 60; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot';
+        d.style.left = Math.random() * 100 + 'vw';
+        d.style.background = colors[Math.floor(Math.random() * colors.length)];
+        d.style.animationDelay = Math.random() * 1.5 + 's';
+        d.style.width = d.style.height = (Math.random() * 8 + 6) + 'px';
+        container.appendChild(d);
+    }
+    setTimeout(() => container.remove(), 4000);
+</script>
+
+</body>
+</html>
